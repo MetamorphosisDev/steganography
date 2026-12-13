@@ -1,34 +1,37 @@
-from PIL import Image, UnidentifiedImageError
+
 from io import BytesIO
 
-ALLOWED_FORMATS = {
-    "PNG",
-    "JPEG",
-    "JPG",
-    "WEBP",
-    "BMP",
-    "TIFF",
-}
+from PIL import Image, UnidentifiedImageError
+
 
 MAX_IMG_SIZE = 10 * 1024 * 1024
+ALLOWED_FORMATS = {"PNG", "JPEG"}
+
+
+def get_image_format(image_data: bytes) -> str:
+    if not image_data:
+        raise ValueError("Image cannot be empty")
+
+    if len(image_data) > MAX_IMG_SIZE:
+        raise ValueError("Image exceeds the 10 MB limit")
+
+    try:
+        with Image.open(BytesIO(image_data)) as image:
+            image.verify()
+            return image.format or ""
+    except (UnidentifiedImageError, OSError):
+        raise ValueError("Invalid image file")
+
 
 def load_image(image_data: bytes) -> Image.Image:
-  if not image_data:
-    raise ValueError("Image cannot be empty")
+    image_format = get_image_format(image_data)
 
-  if len(image_data) > MAX_IMG_SIZE:
-    raise ValueError("Image size exceeds the 10 MB limit")
+    if image_format not in ALLOWED_FORMATS:
+        raise ValueError("Only PNG and JPEG are supported")
 
-  try:
-    image = Image.open(BytesIO(image_data))
-
-    if image.format not in ALLOWED_FORMATS:
-      raise ValueError("Unsupported image format")
-
-    image.load()
-    result = image.convert('RGB')
-
-    return result
-  
-  except UnidentifiedImageError:
-     raise ValueError("Invalid image file.")
+    try:
+        with Image.open(BytesIO(image_data)) as image:
+            image.load()
+            return image.convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        raise ValueError("Invalid image file")
