@@ -1,1 +1,89 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100..900;1,100..900&display=swap');
+
 @import "tailwindcss";
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+}
+
+:root {
+  color-scheme: light;
+
+  --background: #f8f9fa;
+  --foreground: #171717;
+
+  --card: #ffffff;
+  --card-foreground: #171717;
+
+  --muted: #f1f2f4;
+  --muted-foreground: #737373;
+
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f1f2f4;
+  --secondary-foreground: #262626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --background: #111111;
+    --foreground: #ededed;
+
+    --card: #1c1c1c;
+    --card-foreground: #ededed;
+
+    --muted: #262626;
+    --muted-foreground: #a3a3a3;
+
+    --border: #303030;
+    --input: #303030;
+
+    --primary: #ededed;
+    --primary-foreground: #171717;
+
+    --secondary: #262626;
+    --secondary-foreground: #ededed;
+  }
+}
+
+/* Global Styles */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+}
