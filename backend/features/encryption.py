@@ -4,4 +4,4 @@ import base64
 import hashlib
 
 def generate_key(password: str) -> bytes:
-  key = hashlib.sha256(password.encode())
+  key = hashlib.sha256(password.encode()).digest()
