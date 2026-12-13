@@ -9,8 +9,6 @@ from features.encode import encode
 from features.decode import decode
 from utils.image_utils import load_image
 
-
-
 # DESC
 app = FastAPI(
   title="Steganography API",
@@ -51,10 +49,10 @@ async def encode_image(file: UploadFile = File(...)) :
       media_type="image/png",
       headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )
-  except ValueError:
+  except ValueError as error:
     raise HTTPException(
-      status_code=400,
-      detail=str(ValueError)
+        status_code=400,
+        detail=str(error)
     )
 
 

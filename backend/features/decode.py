@@ -7,7 +7,6 @@ def decode(image: Image.Image) -> dict:
         image = image.convert("RGB")
 
     pixels = np.array(image)
-
     marker = int(pixels[0, 0, 0]) & 1
 
     return {

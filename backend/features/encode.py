@@ -2,7 +2,7 @@ from PIL import Image
 import numpy as np
 
 
-def encode_demo(image: Image.Image) -> Image.Image:
+def encode(image: Image.Image) -> Image.Image:
     if image.mode != "RGB":
         image = image.convert("RGB")
 
