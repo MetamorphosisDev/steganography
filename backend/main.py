@@ -1,72 +1,97 @@
-from fastapi import FastAPI, File, UploadFile, HTTPException
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from io import BytesIO
-import uuid
-
 from features.encode import encode
 from features.decode import decode
-from utils.image_utils import load_image
+from features.encryption import encrypt_msg, decrypt_msg
+from utils.image_utils import load_image, get_image_format
 
-# DESC
 app = FastAPI(
-  title="Steganography API",
-  description="",
-  version='1.0.0'
+    title="Steganography API",
+    description="Image steganography with password encryption",
+    version="1.0.0",
 )
 
-# CORS
 app.add_middleware(
-  CORSMiddleware,
-  allow_origins=['*'],
-  allow_credentials=True,
-  allow_methods=['*'],
-  allow_headers=['*']
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-@app.get('/')
-def home() :
-  return {
-    "success" : True,
-    "message" : "API is Running"
-  }
+
+@app.get("/")
+def home():
+    return {
+        "success": True,
+        "message": "Steganography API is running",
+    }
+
 
 @app.post("/api/encode")
-async def encode_image(file: UploadFile = File(...)) :
-  try:
-    image_data = await file.read()
-    image = load_image(image_data)
+async def encode_image(
+    file: UploadFile = File(...),
+    message: str = Form(...),
+    password: str = Form(...),
+):
+    try:
+        image_data = await file.read()
 
-    output = BytesIO()
-    encode(image).save(output, format="PNG")
-    output.seek(0)
+        if not message.strip():
+            raise ValueError("Message cannot be empty")
 
-    filename = f"file_{uuid.uuid4().hex[:12]}.png"
+        if not password:
+            raise ValueError("Password cannot be empty")
 
-    return StreamingResponse(
-      output,
-      media_type="image/png",
-      headers={"Content-Disposition": f'attachment; filename="{filename}"'}
-    )
-  except ValueError as error:
-    raise HTTPException(
-        status_code=400,
-        detail=str(error)
-    )
+        image = load_image(image_data)
+
+        encrypted_message = encrypt_msg(message, password)
+
+        output = encode(image, encrypted_message)
+
+        return StreamingResponse(
+            output,
+            media_type="image/png",
+            headers={
+                "Content-Disposition": 'attachment; filename="encoded_image.png"'
+            },
+        )
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @app.post("/api/decode")
-async def decode_image(file: UploadFile = File(...)):
+async def decode_image(
+    file: UploadFile = File(...),
+    password: str = Form(...),
+):
     try:
         image_data = await file.read()
+
+        if not password:
+            raise ValueError("Password cannot be empty")
+
+        if get_image_format(image_data) != "PNG":
+            raise ValueError("Encoded image must be PNG")
+
         image = load_image(image_data)
 
-        result = decode(image)
+        encrypted_message = decode(image)
+
+        message = decrypt_msg(encrypted_message, password)
 
         return {
             "success": True,
-            "data": result
+            "data": {
+                "message": message,
+            },
         }
 
     except ValueError as error:
