@@ -31,3 +31,4 @@ def decrypt_msg(encrypt_message: str, password:str) -> str:
   
   except InvalidToken:
     raise ValueError("Invalid Key or Corupted Message")
+
