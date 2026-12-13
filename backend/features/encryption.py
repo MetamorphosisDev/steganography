@@ -1,34 +1,50 @@
-from cryptography.fernet import Fernet, InvalidToken
 
 import base64
 import hashlib
+import os
 
-# Key Generate
-def generate_key(password: str) -> bytes:
-  key = hashlib.sha256(password.encode()).digest()
-  result =  base64.urlsafe_b64encode(key)
-  return result
+from cryptography.fernet import Fernet, InvalidToken
 
-# Encrypt Message
-def encrypt_msg(message: str, password: str) -> str :
-  key = generate_key(password)
-  ciph = Fernet(key)
 
-  encrypt = ciph.encrypt(message.encode('utf-8'))
-  result =  encrypt.decode("utf-8")
+def generate_key(password: str, salt: bytes) -> bytes:
+    if not password:
+        raise ValueError("Password cannot be empty")
 
-  return result
+    key = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=2**14,
+        r=8,
+        p=1,
+        dklen=32,
+    )
 
-# Decrypt Message
-def decrypt_msg(encrypt_message: str, password:str) -> str:
-  key = generate_key(password)
-  ciph = Fernet(key)
+    return base64.urlsafe_b64encode(key)
 
-  try:
-    decrypt = ciph.decrypt(encrypt_message.encode('utf-8'))
-    result = decrypt.decode('utf-8')
-    return result
-  
-  except InvalidToken:
-    raise ValueError("Invalid Key or Corupted Message")
 
+def encrypt_msg(message: str, password: str) -> bytes:
+    if not message.strip():
+        raise ValueError("Message cannot be empty")
+
+    salt = os.urandom(16)
+    key = generate_key(password, salt)
+
+    encrypted = Fernet(key).encrypt(message.encode("utf-8"))
+
+    return salt + encrypted
+
+
+def decrypt_msg(encrypted_data: bytes, password: str) -> str:
+    if len(encrypted_data) <= 16:
+        raise ValueError("Invalid encrypted data")
+
+    salt = encrypted_data[:16]
+    token = encrypted_data[16:]
+
+    key = generate_key(password, salt)
+
+    try:
+        decrypted = Fernet(key).decrypt(token)
+        return decrypted.decode("utf-8")
+    except (InvalidToken, UnicodeDecodeError):
+        raise ValueError("Invalid password or corrupted message")
